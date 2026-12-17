@@ -169,6 +169,11 @@ npx playwright test tests/browser/visual.spec.ts --update-snapshots
 npx playwright test tests/browser/example_visual.spec.ts --update-snapshots
 ```
 
+Chromium renders the typography heading stack with different font metrics on
+macOS and Linux. When changing that example, refresh its two `-darwin.png`
+references on macOS and the unsuffixed references on Linux. The docs use the
+unsuffixed card for social previews.
+
 ## Documentation Expectations
 
 - `README.md`: only user-facing install/usage/docs guidance.
