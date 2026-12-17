@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-17
+
+### Changed
+
+- Type on a focused popup autocomplete trigger to start searching. Space and the arrow keys open the list for browsing.
+- In a form, Enter on a closed select or popup autocomplete trigger now activates the default submit button. Outside a form, Enter still opens the list.
+
+### Fixed
+
+- Select typeahead now focuses the matching option so Enter commits it, even after a single keystroke.
+- Enter with no matches in autocomplete or combobox keeps the query open for editing and prevents accidental form submission. On-demand searches still run on Enter.
+- Holding Enter after selecting a match no longer submits the form. Press Enter again to submit.
+
 ## [0.2.5] - 2026-10-29
 
 ### Added
