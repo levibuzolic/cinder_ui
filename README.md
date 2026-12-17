@@ -359,9 +359,21 @@ Explicit composition with validation messaging:
 </.form>
 ```
 
+`select/1` supports typeahead. Type the start of a label to focus an option,
+then press Enter to select it or Escape to cancel. In a form, Enter on the
+closed trigger activates the default submit button. Space and the arrow keys
+open the list.
+
 `autocomplete/1` keeps the last committed selection until the user confirms a
 new option. Typing implicitly highlights the first visible match so `Enter`
 accepts it, while `Escape` or clicking away restores the prior selection.
+In both autocomplete and combobox, pressing Enter with no matches keeps
+the list open so you can edit the query without submitting the form.
+
+With `variant={:popup}`, type on the focused trigger to start searching.
+Space or an arrow key opens the list. Enter selects a match and returns focus
+to the trigger. In a form, Enter on the closed trigger activates the default
+submit button.
 
 For server search, set `filter={false}` to show all supplied options in the
 server's order. Both input and popup variants support this flag. The default,

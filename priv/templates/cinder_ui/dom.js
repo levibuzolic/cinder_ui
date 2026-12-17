@@ -3,6 +3,19 @@
 // -----------------------------------------------------------------------------
 
 /**
+ * Activate the form's default submitter, respecting disabled buttons and validation.
+ * @param {KeyboardEvent} event
+ * @param {HTMLFormElement} form
+ */
+export const submitFromTrigger = (event, form) => {
+  event.preventDefault()
+  if (event.repeat) return
+  const submitter = Array.from(form.elements).find((control) => control.type === "submit")
+  if (submitter) submitter.click()
+  else form.requestSubmit()
+}
+
+/**
  * Toggle an element's visibility by adding/removing the `hidden` class and
  * setting `data-state` to `"open"` or `"closed"`.
  * @param {HTMLElement | null} el

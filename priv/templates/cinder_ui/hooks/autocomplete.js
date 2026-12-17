@@ -1,4 +1,4 @@
-import { toggleVisibility, clamp, createItemHighlighter } from "../dom.js"
+import { toggleVisibility, clamp, createItemHighlighter, submitFromTrigger } from "../dom.js"
 import { registerCommandListener } from "../commands.js"
 
 // -----------------------------------------------------------------------------
@@ -282,17 +282,23 @@ export const CuiAutocomplete = {
 
       if (event.key === "Enter") {
         if (event.isComposing) return
+        if (event.repeat) {
+          event.preventDefault()
+          return
+        }
         if (this.isManualSearch()) {
           event.preventDefault()
           event.stopPropagation()
           this.search()
           return
         }
-        const firstVisible = this.visibleItems()[0]
-        if (!this.open || !firstVisible) return
+        if (!this.open) return
         event.preventDefault()
-        const highlighted = this.visibleItems().find((item) => item.dataset.highlighted === "true")
-        this.applySelection(document.activeElement?.dataset?.autocompleteItem !== undefined ? document.activeElement : highlighted || firstVisible)
+        const visible = this.visibleItems()
+        const match = visible.find((item) => item.dataset.highlighted === "true") || visible[0]
+        if (!match) return
+        this.applySelection(match)
+        if (this.isPopup) this.trigger?.focus()
       }
 
       if (event.key === "Escape") {
@@ -346,6 +352,33 @@ export const CuiAutocomplete = {
       }
     }
 
+    /** @param {KeyboardEvent} event */
+    this.onTriggerKeyDown = (event) => {
+      if (this.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+
+      const form = this.trigger.form
+      if (event.key === "Enter" && form) {
+        submitFromTrigger(event, form)
+        return
+      }
+
+      const arrow = event.key === "ArrowDown" || event.key === "ArrowUp"
+      if (!arrow && (event.key.length !== 1 || event.key === " ")) return
+
+      event.preventDefault()
+      this.openPopup()
+      if (!arrow) {
+        this.input.value = event.key
+        this.input.dispatchEvent(new Event("input", { bubbles: true }))
+      }
+    }
+
+    this.openPopup = () => {
+      this.input.value = ""
+      this.filterItems({ preferSelection: true })
+      this.input.focus()
+    }
+
     this.onTriggerClick = () => {
       if (this.open) {
         this.open = false
@@ -353,11 +386,7 @@ export const CuiAutocomplete = {
         return
       }
 
-      if (this.input) this.input.value = ""
-      this.filterItems({ preferSelection: true })
-      this.open = true
-      this.sync()
-      window.requestAnimationFrame(() => this.input?.focus())
+      this.openPopup()
     }
 
     this.onItemClick = (event) => {
@@ -380,6 +409,7 @@ export const CuiAutocomplete = {
     // -- Lifecycle ------------------------------------------------------------
 
     this.bindEvents = () => {
+      this.trigger?.addEventListener("keydown", this.onTriggerKeyDown)
       this.trigger?.addEventListener("click", this.onTriggerClick)
       this.searchButton?.addEventListener("click", this.search)
       this.input?.addEventListener("focus", this.onFocus)
@@ -393,6 +423,7 @@ export const CuiAutocomplete = {
     }
 
     this.unbindEvents = () => {
+      this.trigger?.removeEventListener("keydown", this.onTriggerKeyDown)
       this.trigger?.removeEventListener("click", this.onTriggerClick)
       this.searchButton?.removeEventListener("click", this.search)
       this.input?.removeEventListener("focus", this.onFocus)

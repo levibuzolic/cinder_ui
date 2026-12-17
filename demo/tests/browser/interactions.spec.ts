@@ -1,4 +1,24 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
+
+async function holdEnter(page: Page) {
+  await page.keyboard.down("Enter")
+  await page.keyboard.down("Enter")
+  await page.keyboard.up("Enter")
+}
+
+async function wrapInForm(control: Locator, field?: string) {
+  await control.evaluate((el, name) => {
+    const form = document.createElement("form")
+    form.innerHTML = '<button type="submit">Save</button>'
+    form.addEventListener("submit", event => {
+      event.preventDefault()
+      form.dataset.saved = name ? String(new FormData(form).get(name)) : "submitted"
+    })
+    el.before(form)
+    form.prepend(el)
+  }, field)
+  return control.locator("xpath=..")
+}
 
 const hasClass = async (
   locator: { evaluate: (fn: (el: Element, cls: string) => boolean, cls: string) => Promise<boolean> },
@@ -178,6 +198,62 @@ test.describe("interactive previews", () => {
     await autocomplete.locator("[data-slot='autocomplete-item'][data-value='leela']").click()
     await expect(autocomplete.locator("[data-slot='autocomplete-value']")).toHaveValue("leela")
   })
+
+  test("select typeahead commits a single keystroke and restores trigger focus", async ({ page }) => {
+    const select = page.locator("#team-plan")
+    const trigger = select.locator("[data-select-trigger]")
+    const value = select.locator("[data-slot='select-input']")
+    await trigger.focus()
+    await page.keyboard.press("f")
+    await expect(select.locator("[data-value='free']")).toBeFocused()
+    await expect(value).toHaveValue("pro")
+    await page.keyboard.press("Enter")
+    await expect(value).toHaveValue("free")
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  })
+
+  test("select commits before a second Enter submits the form", async ({ page }) => {
+    const select = page.locator("#team-plan")
+    const form = await wrapInForm(select, "plan")
+    const trigger = select.locator("[data-select-trigger]")
+    await trigger.focus()
+    await page.keyboard.type("Ent")
+    await holdEnter(page)
+    await expect(trigger).toBeFocused()
+    await expect(select.locator("[data-slot='select-input']")).toHaveValue("enterprise")
+    expect(await form.getAttribute("data-saved")).toBeNull()
+    await page.keyboard.press("Enter")
+    await expect(form).toHaveAttribute("data-saved", "enterprise")
+  })
+
+  for (const [kind, selector, query, label] of [
+    ["autocomplete", "#team-owner", "Leela", "Turanga Leela"],
+    ["combobox", "#plan", "Fr", "Free"],
+  ]) {
+    test(`${kind} keeps unmatched text open without submitting the form`, async ({ page }) => {
+      const control = page.locator(selector)
+      const form = await wrapInForm(control, kind === "autocomplete" ? "owner" : undefined)
+      const input = control.getByRole("combobox")
+      await input.focus()
+      await page.keyboard.press("ControlOrMeta+a")
+      await page.keyboard.type("zzz")
+      await page.keyboard.press("Enter")
+      expect(await form.getAttribute("data-saved")).toBeNull()
+      await expect(input).toBeFocused()
+      await expect(input).toHaveValue("zzz")
+      await expect(input).toHaveAttribute("aria-expanded", "true")
+
+      await page.keyboard.press("ControlOrMeta+a")
+      await page.keyboard.type(query)
+      await holdEnter(page)
+      await expect(input).toHaveValue(label)
+      await expect(input).toHaveAttribute("aria-expanded", "false")
+      expect(await form.getAttribute("data-saved")).toBeNull()
+      await page.keyboard.press("Enter")
+      await expect(form).toHaveAttribute("data-saved", kind === "autocomplete" ? "leela" : "submitted")
+    })
+  }
 
   test("select opens from the keyboard and updates the hidden value", async ({ page }) => {
     const select = page.locator("#team-plan")
@@ -431,6 +507,35 @@ test.describe("interactive previews", () => {
     })
   }
 
+  test("popup typing selects a match before Enter submits the form", async ({ page }) => {
+    await page.goto("/docs/forms-autocomplete/")
+    const popup = page.locator("#country-search")
+    const trigger = popup.locator("[data-autocomplete-trigger]")
+    const input = popup.locator("[data-autocomplete-input]")
+    const form = await wrapInForm(popup, "country")
+    const save = form.locator("button[type=submit]")
+    await save.evaluate(button => button.setAttribute("disabled", ""))
+    await trigger.focus()
+    await page.keyboard.type("zzz")
+    await page.keyboard.press("Enter")
+    await expect(input).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(trigger).toBeFocused()
+    await page.keyboard.type("New")
+    await expect(input).toBeFocused()
+    await expect(input).toHaveValue("New")
+    await page.keyboard.press("Enter")
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(popup.locator("[data-slot='autocomplete-value']")).toHaveValue("nz")
+    await page.keyboard.press("Enter")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    expect(await form.getAttribute("data-saved")).toBeNull()
+    await save.evaluate(button => button.removeAttribute("disabled"))
+    await page.keyboard.press("Enter")
+    await expect(form).toHaveAttribute("data-saved", "nz")
+  })
+
   test("autocomplete popup trigger reopens the searchable list", async ({ page }) => {
     await page.goto("/docs/forms-autocomplete/")
 
@@ -459,7 +564,7 @@ test.describe("interactive previews", () => {
     )
   })
 
-  test("input group owns the autocomplete popup focus ring", async ({ page }) => {
+  test("input group owns the autocomplete popup focus ring", async ({ page, browserName }) => {
     await page.goto("/docs/forms-input_group/")
 
     const autocomplete = page.locator("#group-country-search")
@@ -470,8 +575,10 @@ test.describe("interactive previews", () => {
     const restingGroupShadow = await group.evaluate((el) => getComputedStyle(el).boxShadow)
 
     await trigger.focus()
-    await page.keyboard.press("Tab")
-    await page.keyboard.press("Shift+Tab")
+    // macOS WebKit uses Option+Tab to include buttons in keyboard navigation.
+    const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab"
+    await page.keyboard.press(tab)
+    await page.keyboard.press(`Shift+${tab}`)
 
     await expect(trigger).toBeFocused()
     expect(await trigger.evaluate((el) => el.matches(":focus-visible"))).toBe(true)

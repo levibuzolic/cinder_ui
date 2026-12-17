@@ -1,4 +1,4 @@
-import { toggleVisibility, createItemHighlighter, createTypeaheadMatcher } from "../dom.js"
+import { toggleVisibility, createItemHighlighter, createTypeaheadMatcher, submitFromTrigger } from "../dom.js"
 import { registerCommandListener } from "../commands.js"
 
 // -----------------------------------------------------------------------------
@@ -46,6 +46,7 @@ export const CuiSelect = {
       () => this.enabledItems(),
       (item) => item.dataset.label || item.textContent || "",
       (item) => {
+        this.openMenu({ focusItem: false })
         this.highlightItem(item)
         item.focus()
       },
@@ -93,11 +94,12 @@ export const CuiSelect = {
       const selectedIndex = this.selectedIndex()
       const selectedItem = selectedIndex >= 0 ? this.items[selectedIndex] : enabledItems[0]
       const targetItem = selectedItem && !this.isItemDisabled(selectedItem) ? selectedItem : enabledItems[0]
-      window.requestAnimationFrame(() => targetItem && targetItem.focus())
+      targetItem.focus()
     }
 
     /** Close the dropdown. */
     this.closeMenu = () => {
+      this.typeahead.reset()
       if (!this.open) return
       this.open = false
       this.sync()
@@ -188,6 +190,13 @@ export const CuiSelect = {
 
     /** @param {KeyboardEvent} event */
     this.onTriggerKeyDown = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+
+      if (!this.open && event.key === "Enter" && this.trigger.form) {
+        submitFromTrigger(event, this.trigger.form)
+        return
+      }
+
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault()
         this.openMenu()
@@ -207,15 +216,14 @@ export const CuiSelect = {
         this.closeMenu()
       }
 
-      if (this.typeahead.search(event.key)) {
+      if (event.key !== " " && this.typeahead.search(event.key)) {
         event.preventDefault()
-        this.open = true
-        this.sync()
       }
     }
 
     /** @param {KeyboardEvent} event */
     this.onContentKeyDown = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
       const current = event.target.closest("[data-select-item]")
       if (!current) return
 
@@ -250,7 +258,7 @@ export const CuiSelect = {
         if (this.trigger) this.trigger.focus()
       }
 
-      if (this.typeahead.search(event.key)) {
+      if (event.key !== " " && this.typeahead.search(event.key)) {
         event.preventDefault()
       }
     }
