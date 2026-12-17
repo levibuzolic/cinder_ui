@@ -431,6 +431,43 @@ test.describe("interactive previews", () => {
     })
   }
 
+  test("popup typing selects a match before Enter submits the form", async ({ page }) => {
+    await page.goto("/docs/forms-autocomplete/")
+    const popup = page.locator("#country-search")
+    const trigger = popup.locator("[data-autocomplete-trigger]")
+    const input = popup.locator("[data-autocomplete-input]")
+    await popup.evaluate(el => {
+      const form = document.createElement("form")
+      form.innerHTML = '<button type="submit" disabled>Save</button>'
+      form.addEventListener("submit", event => {
+        event.preventDefault()
+        form.dataset.saved = String(new FormData(form).get("country"))
+      })
+      el.before(form)
+      form.prepend(el)
+    })
+    const form = popup.locator("xpath=..")
+    await trigger.focus()
+    await page.keyboard.type("zzz")
+    await page.keyboard.press("Enter")
+    await expect(input).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(trigger).toBeFocused()
+    await page.keyboard.type("New")
+    await expect(input).toBeFocused()
+    await expect(input).toHaveValue("New")
+    await page.keyboard.press("Enter")
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(popup.locator("[data-slot='autocomplete-value']")).toHaveValue("nz")
+    await page.keyboard.press("Enter")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    expect(await form.getAttribute("data-saved")).toBeNull()
+    await form.locator("button[type=submit]").evaluate(button => button.removeAttribute("disabled"))
+    await page.keyboard.press("Enter")
+    await expect(form).toHaveAttribute("data-saved", "nz")
+  })
+
   test("autocomplete popup trigger reopens the searchable list", async ({ page }) => {
     await page.goto("/docs/forms-autocomplete/")
 

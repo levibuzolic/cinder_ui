@@ -333,6 +333,10 @@ defmodule CinderUI.Components.Forms.Select do
   Use `autocomplete/1` when the person typing should search by label, but the
   form needs to submit a separate stable value through the hidden input.
 
+  With `variant={:popup}`, type on the trigger to start searching or use Space
+  or an arrow key to browse. Enter confirms a match and returns focus to the
+  trigger. In a form, Enter on the closed trigger submits the form.
+
   Add search-only terms with the option's `:keywords` attribute. Keywords are
   not rendered or announced and are only considered when the visible label
   does not match the current query.

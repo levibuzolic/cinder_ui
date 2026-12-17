@@ -363,6 +363,11 @@ Explicit composition with validation messaging:
 new option. Typing implicitly highlights the first visible match so `Enter`
 accepts it, while `Escape` or clicking away restores the prior selection.
 
+With `variant={:popup}`, type on the focused trigger to start searching.
+Space or an arrow key opens the list. Enter selects a match and returns focus
+to the trigger. In a form, Enter on the closed trigger activates the default
+submit button.
+
 For server search, set `filter={false}` to show all supplied options in the
 server's order. Both input and popup variants support this flag. The default,
 `filter={true}`, matches the query against option labels and keywords.
