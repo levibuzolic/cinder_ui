@@ -1,6 +1,7 @@
 import path from "node:path"
 import { mkdir } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
+import { snapshotName } from "./snapshot_name"
 
 test.describe("visual regression", () => {
   const fixedPreviewWidthPx = 550
@@ -91,7 +92,6 @@ test.describe("visual regression", () => {
       const card = cards.nth(index)
       const id = await card.getAttribute("id")
       const componentId = id ?? `card-${index}`
-      const snapshotName = `cards/${componentId}.png`
       const preview = card.locator("[data-preview-align]").first()
 
       await page.locator(`#${visualStyleId}`).waitFor({ state: "attached" })
@@ -106,7 +106,7 @@ test.describe("visual regression", () => {
       })
 
       if (!exportScreenshotsOnly) {
-        expect(screenshot).toMatchSnapshot(snapshotName, { maxDiffPixelRatio: 0.015 })
+        expect(screenshot).toMatchSnapshot(snapshotName(`cards/${componentId}`), { maxDiffPixelRatio: 0.015 })
       }
     }
   })

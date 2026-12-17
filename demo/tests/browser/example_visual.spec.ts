@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
+import { snapshotName } from "./snapshot_name"
 
 const fixedPreviewWidthPx = 550
 const screenshotCss = `
@@ -109,7 +110,7 @@ test.describe("promoted example visual regression", () => {
             container.style.minHeight = `${Math.ceil(height + padding)}px`
           })
         }
-        await expect(preview).toHaveScreenshot(`examples/${componentId}-${slugify(exampleTitle)}.png`, {
+        await expect(preview).toHaveScreenshot(snapshotName(`examples/${componentId}-${slugify(exampleTitle)}`), {
           animations: "allow",
           scale: "device",
         })
