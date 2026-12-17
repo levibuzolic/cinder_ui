@@ -182,9 +182,15 @@ export const CuiCombobox = {
       }
 
       if (event.key === "Enter") {
-        const highlighted = this.visibleItems().find((item) => item.dataset.highlighted === "true")
-        if (!this.open || !highlighted) return
+        if (event.isComposing) return
+        if (event.repeat) {
+          event.preventDefault()
+          return
+        }
+        if (!this.open) return
         event.preventDefault()
+        const highlighted = this.visibleItems().find((item) => item.dataset.highlighted === "true")
+        if (!highlighted) return
         this.applySelection(highlighted)
       }
 

@@ -1,4 +1,4 @@
-import { toggleVisibility, clamp, createItemHighlighter } from "../dom.js"
+import { toggleVisibility, clamp, createItemHighlighter, submitFromTrigger } from "../dom.js"
 import { registerCommandListener } from "../commands.js"
 
 // -----------------------------------------------------------------------------
@@ -282,6 +282,10 @@ export const CuiAutocomplete = {
 
       if (event.key === "Enter") {
         if (event.isComposing) return
+        if (event.repeat) {
+          event.preventDefault()
+          return
+        }
         if (this.isManualSearch()) {
           event.preventDefault()
           event.stopPropagation()
@@ -289,9 +293,9 @@ export const CuiAutocomplete = {
           return
         }
         if (!this.open) return
+        event.preventDefault()
         const visible = this.visibleItems()
         const match = visible.find((item) => item.dataset.highlighted === "true") || visible[0]
-        if (this.isPopup || match) event.preventDefault()
         if (!match) return
         this.applySelection(match)
         if (this.isPopup) this.trigger?.focus()
@@ -354,12 +358,7 @@ export const CuiAutocomplete = {
 
       const form = this.trigger.form
       if (event.key === "Enter" && form) {
-        event.preventDefault()
-        if (event.repeat) return
-        // Activate the default submitter so disabled buttons and validation still apply.
-        const submitter = Array.from(form.elements).find((control) => control.type === "submit")
-        if (submitter) submitter.click()
-        else form.requestSubmit()
+        submitFromTrigger(event, form)
         return
       }
 

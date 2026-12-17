@@ -141,7 +141,8 @@ defmodule CinderUI.Components.Advanced.Command do
 
   Typing narrows the list and implicitly highlights the first visible match, so
   `Enter` can accept it without extra arrow-key navigation. `Escape` and
-  clicking away restore the last committed value.
+  clicking away restore the last committed value. With no matches, Enter
+  keeps the list open for editing without submitting an enclosing form.
 
   Prefer `autocomplete/1` when the selected value needs to submit through a
   hidden input, when labels and values differ, or when the control participates
